@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivanta Edge - Parking Solutions Chatbot</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .admin-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .admin-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .container {
+            max-width: 800px;
+            width: 90%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            background: #ffd700;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 24px;
+            color: #1e3c72;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .chatbot-area {
+            height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.bot .message-content {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message.user .message-content {
+            background: #1e3c72;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        #userInput {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        #userInput:focus {
+            border-color: #1e3c72;
+        }
+
+        .send-btn {
+            background: #1e3c72;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            background: #2a5298;
+            transform: translateY(-2px);
+        }
+
+        .options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .option-btn {
+            background: #ffffff;
+            color: #1e3c72;
+            border: 2px solid #1e3c72;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .option-btn:hover {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: black;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .admin-table th,
+        .admin-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .admin-table th {
+            background-color: #1e3c72;
+            color: white;
+        }
+
+        .download-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 2px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #1e3c72, #ffd700);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .summary-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .summary-title {
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 10px;
+        }
+
+        .error-message {
+            color: #dc3545;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                width: 95%;
+                margin: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .chatbot-area {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="admin-btn" onclick="showAdminLogin()">Admin</button>
+    
+    <div class="container">
+        <div class="header">
+            <div class="logo">T</div>
+            <h1>Trivanta Edge</h1>
+            <p>PARKING, PERFECTED</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+        
+        <div class="chatbot-area">
+            <div class="chat-messages" id="chatMessages">
+                <!-- Messages will be added here -->
+            </div>
+            <div class="typing-indicator" id="typingIndicator">Trivanta Edge is typing...</div>
+            <div class="input-area">
+                <div class="input-group">
+                    <input type="text" id="userInput" placeholder="Type your message..." disabled>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="adminModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeAdminModal()">&times;</span>
+            <h2>Admin Login</h2>
+            <div style="margin: 20px 0;">
+                <input type="text" id="adminUsername" placeholder="Username" style="width: 200px; padding: 10px; margin: 5px;">
+                <br>
+                <input type="password" id="adminPassword" placeholder="Password" style="width: 200px; padding: 10px; margin: 5px;">
+                <br>
+                <button onclick="adminLogin()" style="padding: 10px 20px; background: #1e3c72; color: white; border: none; border-radius: 5px; margin: 10px 0;">Login</button>
+            </div>
+            <div id="adminError" class="error-message"></div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard Modal -->
+    <div id="adminDashboard" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeAdminDashboard()">&times;</span>
+            <h2>Admin Dashboard - Customer Responses</h2>
+            <button onclick="downloadAllResponses()" style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; margin: 10px 0;">Download All as Excel</button>
+            <div id="adminTableContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentStep = 0;
+        let customerData = {};
+        let allResponses = JSON.parse(localStorage.getItem('trivantaResponses')) || [];
+        
+        const questions = [
+            {
+                id: 'welcome',
+                type: 'text',
+                question: "Welcome to Trivanta Edge! I'm here to help you find the perfect parking solution. May I have your name?",
+                field: 'customerName',
+                validation: (value) => value.length >= 2,
+                errorMsg: "Please enter a valid name (at least 2 characters)"
+            },
+            {
+                id: 'company',
+                type: 'text',
+                question: "Thank you, {customerName}! What's your company or organization name?",
+                field: 'companyName',
+                validation: (value) => value.length >= 2,
+                errorMsg: "Please enter a valid company name"
+            },
+            {
+                id: 'role',
+                type: 'options',
+                question: "What best describes your role?",
+                field: 'customerRole',
+                options: ['Builder/Developer', 'Architect', 'Contractor', 'Property Manager', 'Consultant', 'Government Official', 'Other']
+            },
+            {
+                id: 'contact',
+                type: 'text',
+                question: "What's your contact number?",
+                field: 'contactNumber',
+                validation: (value) => /^[6-9]\d{9}$/.test(value),
+                errorMsg: "Please enter a valid 10-digit Indian mobile number"
+            },
+            {
+                id: 'email',
+                type: 'text',
+                question: "What's your email address?",
+                field: 'email',
+                validation: (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+                errorMsg: "Please enter a valid email address"
+            },
+            {
+                id: 'city',
+                type: 'text',
+                question: "Which city is your project located in?",
+                field: 'projectCity',
+                validation: (value) => value.length >= 2,
+                errorMsg: "Please enter a valid city name"
+            },
+            {
+                id: 'projectType',
+                type: 'options',
+                question: "What type of project are you working on?",
+                field: 'projectType',
+                options: ['Residential Complex', 'Commercial Building', 'IT Park/Office Complex', 'Mixed-Use Development', 'Shopping Mall', 'Hospital/Healthcare', 'Educational Institution', 'Government Building', 'Other']
+            },
+            {
+                id: 'parkingSpace',
+                type: 'text',
+                question: "How many parking spaces do you need? (Approximate number)",
+                field: 'parkingSpaces',
+                validation: (value) => /^\d+$/.test(value) && parseInt(value) > 0,
+                errorMsg: "Please enter a valid number of parking spaces"
+            },
+            {
+                id: 'spaceAvailable',
+                type: 'text',
+                question: "What's the available area for parking? (in sq ft or sq meters)",
+                field: 'availableSpace',
+                validation: (value) => value.length >= 3,
+                errorMsg: "Please provide area details"
+            },
+            {
+                id: 'parkingType',
+                type: 'options',
+                question: "What type of parking system are you interested in?",
+                field: 'systemType',
+                options: ['Tower Parking System', 'Hydraulic Puzzle Parking', 'Stack Parking System', 'Mechanical Puzzle Parking', 'No Post System', 'Two-Wheeler Parking', 'Not Sure - Need Consultation']
+            },
+            {
+                id: 'levels',
+                type: 'options',
+                question: "How many levels of parking are you considering?",
+                field: 'parkingLevels',
+                options: ['2 Levels', '3 Levels', '4-6 Levels', '7-10 Levels', '10+ Levels', 'Maximum possible levels', 'Need guidance']
+            },
+            {
+                id: 'budget',
+                type: 'options',
+                question: "What's your approximate budget range for the parking system?",
+                field: 'budgetRange',
+                options: ['Under ₹50 Lakhs', '₹50 Lakhs - ₹1 Crore', '₹1-2 Crores', '₹2-5 Crores', '₹5-10 Crores', 'Above ₹10 Crores', 'Budget not finalized']
+            },
+            {
+                id: 'timeline',
+                type: 'options',
+                question: "When are you planning to implement the parking system?",
+                field: 'implementationTimeline',
+                options: ['Within 3 months', '3-6 months', '6-12 months', '1-2 years', 'More than 2 years', 'Depends on approval']
+            },
+            {
+                id: 'features',
+                type: 'multiple',
+                question: "Which features are important for your project? (Select all that apply)",
+                field: 'requiredFeatures',
+                options: ['Weather Protection', 'Smart Integration/IoT', 'Mobile App Control', 'Energy Efficiency', 'Whisper-Quiet Operation', 'Safety & Security Features', 'Rapid Installation', 'Low Maintenance', 'Maximum Space Utilization']
+            },
+            {
+                id: 'challenges',
+                type: 'text',
+                question: "What are the main challenges you're facing with parking in your project?",
+                field: 'projectChallenges',
+                validation: (value) => value.length >= 10,
+                errorMsg: "Please describe your challenges in detail (at least 10 characters)"
+            },
+            {
+                id: 'consultation',
+                type: 'options',
+                question: "Would you like to schedule a free consultation with our technical team?",
+                field: 'consultationRequest',
+                options: ['Yes, within a week', 'Yes, within 2 weeks', 'Yes, within a month', 'Maybe later', 'No, not needed now']
+            },
+            {
+                id: 'additional',
+                type: 'text',
+                question: "Any additional requirements or questions you'd like to share?",
+                field: 'additionalInfo',
+                validation: () => true, // Optional field
+                errorMsg: ""
+            }
+        ];
+
+        // Initialize chatbot
+        function initializeChatbot() {
+            setTimeout(() => {
+                document.getElementById('userInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+                askQuestion(currentStep);
+            }, 1000);
+        }
+
+        // Ask question function
+        function askQuestion(stepIndex) {
+            const question = questions[stepIndex];
+            const questionText = question.question.replace(/{(\w+)}/g, (match, key) => customerData[key] || match);
+            
+            showTypingIndicator();
+            setTimeout(() => {
+                hideTypingIndicator();
+                addMessage('bot', questionText);
+                
+                if (question.options) {
+                    showOptions(question.options, question.type === 'multiple');
+                }
+                
+                updateProgress(stepIndex);
+            }, 1500);
+        }
+
+        // Show typing indicator
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'block';
+            scrollToBottom();
+        }
+
+        // Hide typing indicator
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        // Add message to chat
+        function addMessage(sender, message) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = message;
+            
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        // Show options
+        function showOptions(options, isMultiple = false) {
+            const chatMessages = document.getElementById('chatMessages');
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options';
+            
+            if (isMultiple) {
+                options.forEach(option => {
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = option;
+                    checkbox.id = `option_${option.replace(/\s+/g, '_')}`;
+                    
+                    const label = document.createElement('label');
+                    label.htmlFor = checkbox.id;
+                    label.textContent = option;
+                    label.className = 'option-btn';
+                    label.style.display = 'flex';
+                    label.style.alignItems = 'center';
+                    label.style.gap = '5px';
+                    
+                    label.insertBefore(checkbox, label.firstChild);
+                    optionsDiv.appendChild(label);
+                });
+                
+                const submitBtn = document.createElement('button');
+                submitBtn.textContent = 'Submit Selection';
+                submitBtn.className = 'send-btn';
+                submitBtn.style.marginTop = '10px';
+                submitBtn.onclick = () => handleMultipleSelection(optionsDiv);
+                optionsDiv.appendChild(submitBtn);
+            } else {
+                options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.className = 'option-btn';
+                    button.textContent = option;
+                    button.onclick = () => handleOptionSelect(option);
+                    optionsDiv.appendChild(button);
+                });
+            }
+            
+            chatMessages.appendChild(optionsDiv);
+            scrollToBottom();
+        }
+
+        // Handle option selection
+        function handleOptionSelect(option) {
+            addMessage('user', option);
+            removeOptions();
+            processAnswer(option);
+        }
+
+        // Handle multiple selection
+        function handleMultipleSelection(optionsDiv) {
+            const checkboxes = optionsDiv.querySelectorAll('input[type="checkbox"]:checked');
+            const selectedOptions = Array.from(checkboxes).map(cb => cb.value);
+            
+            if (selectedOptions.length === 0) {
+                alert('Please select at least one option');
+                return;
+            }
+            
+            addMessage('user', selectedOptions.join(', '));
+            removeOptions();
+            processAnswer(selectedOptions);
+        }
+
+        // Remove options
+        function removeOptions() {
+            const options = document.querySelectorAll('.options');
+            options.forEach(option => option.remove());
+        }
+
+        // Send message
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            
+            if (message === '') return;
+            
+            addMessage('user', message);
+            input.value = '';
+            
+            processAnswer(message);
+        }
+
+        // Process answer
+        function processAnswer(answer) {
+            const question = questions[currentStep];
+            
+            if (question.validation && !question.validation(answer)) {
+                setTimeout(() => {
+                    addMessage('bot', question.errorMsg);
+                }, 500);
+                return;
+            }
+            
+            customerData[question.field] = answer;
+            currentStep++;
+            
+            if (currentStep < questions.length) {
+                setTimeout(() => askQuestion(currentStep), 1000);
+            } else {
+                finishConversation();
+            }
+        }
+
+        // Finish conversation
+        function finishConversation() {
+            showTypingIndicator();
+            setTimeout(() => {
+                hideTypingIndicator();
+                addMessage('bot', "Thank you for providing all the information! Let me prepare a detailed summary of your requirements.");
+                
+                setTimeout(() => {
+                    showSummary();
+                    saveResponse();
+                    generatePDF();
+                }, 2000);
+            }, 1500);
+        }
+
+        // Show summary
+        function showSummary() {
+            const chatMessages = document.getElementById('chatMessages');
+            const summaryDiv = document.createElement('div');
+            summaryDiv.className = 'summary-section';
+            
+            summaryDiv.innerHTML = `
+                <div class="summary-title">📋 Your Parking Solution Requirements Summary</div>
+                <p><strong>Customer:</strong> ${customerData.customerName}</p>
+                <p><strong>Company:</strong> ${customerData.companyName}</p>
+                <p><strong>Role:</strong> ${customerData.customerRole}</p>
+                <p><strong>Contact:</strong> ${customerData.contactNumber}</p>
+                <p><strong>Email:</strong> ${customerData.email}</p>
+                <p><strong>Project Location:</strong> ${customerData.projectCity}</p>
+                <p><strong>Project Type:</strong> ${customerData.projectType}</p>
+                <p><strong>Parking Spaces Required:</strong> ${customerData.parkingSpaces}</p>
+                <p><strong>Available Space:</strong> ${customerData.availableSpace}</p>
+                <p><strong>System Type:</strong> ${customerData.systemType}</p>
+                <p><strong>Levels:</strong> ${customerData.parkingLevels}</p>
+                <p><strong>Budget Range:</strong> ${customerData.budgetRange}</p>
+                <p><strong>Timeline:</strong> ${customerData.implementationTimeline}</p>
+                <p><strong>Required Features:</strong> ${Array.isArray(customerData.requiredFeatures) ? customerData.requiredFeatures.join(', ') : customerData.requiredFeatures}</p>
+                <p><strong>Consultation:</strong> ${customerData.consultationRequest}</p>
+            `;
+            
+            chatMessages.appendChild(summaryDiv);
+            scrollToBottom();
+            
+            setTimeout(() => {
+                addMessage('bot', "Perfect! I've generated a detailed PDF with your requirements. Our technical team will contact you within 24 hours. Thank you for choosing Trivanta Edge - where PARKING is PERFECTED! 🚗✨");
+            }, 1000);
+        }
+
+        // Save response
+        function saveResponse() {
+            customerData.timestamp = new Date().toISOString();
+            customerData.id = Date.now();
+            allResponses.push(customerData);
+            localStorage.setItem('trivantaResponses', JSON.stringify(allResponses));
+        }
+
+        // Generate PDF
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Add Trivanta Edge branding
+            doc.setFillColor(30, 60, 114); // Dark blue
+            doc.rect(0, 0, 210, 40, 'F');
+            
+            // Logo and title
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(24);
+            doc.text('Trivanta Edge', 20, 25);
+            doc.setFontSize(12);
+            doc.text('PARKING, PERFECTED', 20, 35);
+            
+            // Customer requirements header
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(18);
+            doc.text('Customer Requirements Assessment', 20, 60);
+            
+            // Current date
+            doc.setFontSize(10);
+            doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 70);
+            
+            // Customer details table
+            const tableData = [
+                ['Customer Name', customerData.customerName || ''],
+                ['Company', customerData.companyName || ''],
+                ['Role', customerData.customerRole || ''],
+                ['Contact Number', customerData.contactNumber || ''],
+                ['Email', customerData.email || ''],
+                ['Project City', customerData.projectCity || ''],
+                ['Project Type', customerData.projectType || ''],
+                ['Parking Spaces Required', customerData.parkingSpaces || ''],
+                ['Available Space', customerData.availableSpace || ''],
+                ['System Type Preferred', customerData.systemType || ''],
+                ['Parking Levels', customerData.parkingLevels || ''],
+                ['Budget Range', customerData.budgetRange || ''],
+                ['Implementation Timeline', customerData.implementationTimeline || ''],
+                ['Required Features', Array.isArray(customerData.requiredFeatures) ? customerData.requiredFeatures.join(', ') : (customerData.requiredFeatures || '')],
+                ['Project Challenges', customerData.projectChallenges || ''],
+                ['Consultation Request', customerData.consultationRequest || ''],
+                ['Additional Information', customerData.additionalInfo || '']
+            ];
+            
+            doc.autoTable({
+                head: [['Requirement', 'Details']],
+                body: tableData,
+                startY: 80,
+                theme: 'striped',
+                headStyles: { fillColor: [30, 60, 114] },
+                styles: { fontSize: 10 },
+                columnStyles: {
+                    0: { cellWidth: 60, fontStyle: 'bold' },
+                    1: { cellWidth: 120 }
+                }
+            });
+            
+            // Footer
+            const finalY = doc.lastAutoTable.finalY + 20;
+            doc.setFontSize(12);
+            doc.setTextColor(30, 60, 114);
+            doc.text('Thank you for choosing Trivanta Edge!', 20, finalY);
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            doc.text('Contact: +91 9373015503 | sales@trivantaedge.com', 20, finalY + 10);
+            doc.text('Address: Room No. 92, A Side 12, Shiv Mandir Road, Kalyan 421301', 20, finalY + 20);
+            
+            // Save PDF
+            const fileName = `Trivanta_Edge_Requirements_${customerData.customerName.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
+            doc.save(fileName);
+        }
+
+        // Update progress
+        function updateProgress(step) {
+            const progress = ((step + 1) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        // Scroll to bottom
+        function scrollToBottom() {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Admin functions
+        function showAdminLogin() {
+            document.getElementById('adminModal').style.display = 'block';
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').style.display = 'none';
+            document.getElementById('adminError').textContent = '';
+        }
+
+        function adminLogin() {
+            const username = document.getElementById('adminUsername').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            if (username === 'Siddhant' && password === '102005') {
+                closeAdminModal();
+                showAdminDashboard();
+            } else {
+                document.getElementById('adminError').textContent = 'Invalid credentials!';
+            }
+        }
+
+        function showAdminDashboard() {
+            document.getElementById('adminDashboard').style.display = 'block';
+            loadAdminData();
+        }
+
+        function closeAdminDashboard() {
+            document.getElementById('adminDashboard').style.display = 'none';
+        }
+
+        function loadAdminData() {
+            const container = document.getElementById('adminTableContainer');
+            
+            if (allResponses.length === 0) {
+                container.innerHTML = '<p>No customer responses found.</p>';
+                return;
+            }
+            
+            let tableHTML = `
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Customer Name</th>
+                            <th>Company</th>
+                            <th>Contact</th>
+                            <th>Email</th>
+                            <th>Project Type</th>
+                            <th>Parking Spaces</th>
+                            <th>Budget Range</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            allResponses.forEach((response, index) => {
+                const date = new Date(response.timestamp).toLocaleDateString();
+                tableHTML += `
+                    <tr>
+                        <td>${date}</td>
+                        <td>${response.customerName || 'N/A'}</td>
+                        <td>${response.companyName || 'N/A'}</td>
+                        <td>${response.contactNumber || 'N/A'}</td>
+                        <td>${response.email || 'N/A'}</td>
+                        <td>${response.projectType || 'N/A'}</td>
+                        <td>${response.parkingSpaces || 'N/A'}</td>
+                        <td>${response.budgetRange || 'N/A'}</td>
+                        <td>
+                            <button class="download-btn" onclick="downloadSinglePDF(${index})">PDF</button>
+                            <button class="download-btn" onclick="deleteResponse(${index})" style="background: #dc3545;">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += '</tbody></table>';
+            container.innerHTML = tableHTML;
+        }
+
+        function downloadSinglePDF(index) {
+            const response = allResponses[index];
+            generateCustomPDF(response);
+        }
+
+        function generateCustomPDF(data) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Add Trivanta Edge branding
+            doc.setFillColor(30, 60, 114);
+            doc.rect(0, 0, 210, 40, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(24);
+            doc.text('Trivanta Edge', 20, 25);
+            doc.setFontSize(12);
+            doc.text('PARKING, PERFECTED', 20, 35);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(18);
+            doc.text('Customer Requirements Assessment', 20, 60);
+            
+            doc.setFontSize(10);
+            doc.text(`Generated on: ${new Date(data.timestamp).toLocaleDateString()}`, 20, 70);
+            
+            const tableData = Object.keys(data).filter(key => key !== 'timestamp' && key !== 'id').map(key => {
+                let value = data[key];
+                if (Array.isArray(value)) {
+                    value = value.join(', ');
+                }
+                return [key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()), value || 'N/A'];
+            });
+            
+            doc.autoTable({
+                head: [['Field', 'Value']],
+                body: tableData,
+                startY: 80,
+                theme: 'striped',
+                headStyles: { fillColor: [30, 60, 114] },
+                styles: { fontSize: 10 }
+            });
+            
+            const fileName = `Trivanta_Edge_${data.customerName?.replace(/\s+/g, '_') || 'Customer'}_${new Date(data.timestamp).getTime()}.pdf`;
+            doc.save(fileName);
+        }
+
+        function downloadAllResponses() {
+            if (allResponses.length === 0) {
+                alert('No data to download');
+                return;
+            }
+            
+            // Create CSV content
+            const headers = ['Date', 'Customer Name', 'Company', 'Role', 'Contact', 'Email', 'City', 'Project Type', 'Parking Spaces', 'Available Space', 'System Type', 'Levels', 'Budget Range', 'Timeline', 'Features', 'Challenges', 'Consultation', 'Additional Info'];
+            
+            let csvContent = headers.join(',') + '\n';
+            
+            allResponses.forEach(response => {
+                const row = [
+                    new Date(response.timestamp).toLocaleDateString(),
+                    response.customerName || '',
+                    response.companyName || '',
+                    response.customerRole || '',
+                    response.contactNumber || '',
+                    response.email || '',
+                    response.projectCity || '',
+                    response.projectType || '',
+                    response.parkingSpaces || '',
+                    response.availableSpace || '',
+                    response.systemType || '',
+                    response.parkingLevels || '',
+                    response.budgetRange || '',
+                    response.implementationTimeline || '',
+                    Array.isArray(response.requiredFeatures) ? response.requiredFeatures.join('; ') : (response.requiredFeatures || ''),
+                    response.projectChallenges || '',
+                    response.consultationRequest || '',
+                    response.additionalInfo || ''
+                ];
+                
+                csvContent += row.map(field => `"${field}"`).join(',') + '\n';
+            });
+            
+            // Download CSV
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `Trivanta_Edge_All_Responses_${new Date().getTime()}.csv`);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function deleteResponse(index) {
+            if (confirm('Are you sure you want to delete this response?')) {
+                allResponses.splice(index, 1);
+                localStorage.setItem('trivantaResponses', JSON.stringify(allResponses));
+                loadAdminData();
+            }
+        }
+
+        // Enter key support
+        document.getElementById('userInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Initialize the chatbot when page loads
+        window.onload = function() {
+            initializeChatbot();
+        };
+    </script>
+</body>
+</html>
